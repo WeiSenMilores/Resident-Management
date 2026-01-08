@@ -1,232 +1,249 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 强制登出回调
+// API CONSTANTS
+// CHANGE THIS TO YOUR LOCAL IP ADDRESS if testing on physical device
+// For Android Emulator accessing WampServer on host machine:
+const BASE_URL = 'http://10.0.2.2/tm_api/api';
+// const BASE_URL = 'http://10.228.164.84:8000/api';
+
+// Force logout callback
 let forceLogoutCallback = null;
 
 export const setForceLogoutCallback = (callback) => {
   forceLogoutCallback = callback;
 };
 
-// Mock delay to simulate network request
-const mockDelay = (ms = 500) => new Promise(resolve => setTimeout(resolve, ms));
-
-// Mock user data
-const MOCK_USER = {
-  id: 1,
-  username: 'demo',
-  fullName: 'Demo User',
-  phoneNumber: '0123456789',
-  email: 'demo@example.com',
+// Helper function for Auth Headers
+const getHeaders = async () => {
+  const token = await AsyncStorage.getItem('token');
+  return {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+  };
 };
 
-// Mock property data
-const MOCK_PROPERTY = {
-  address: 'No. 123, Jalan Taman',
-  propertyType: 'Terrace House',
-  lotNumber: 'LOT-123',
-  monthlyFee: 150.00,
+// Helper function to handle API response
+const handleResponse = async (response) => {
+  const text = await response.text();
+  try {
+    const cleanText = text.replace(/^\uFEFF/, '').trim(); // Remove BOM and whitespace
+    const data = JSON.parse(cleanText);
+    if (!response.ok) {
+      if (response.status === 401 && forceLogoutCallback) {
+        forceLogoutCallback();
+      }
+      const error = (data && data.message) || response.statusText;
+      throw new Error(error);
+    }
+    return data;
+  } catch (err) {
+    console.error('API Error:', text);
+    console.error('Parse Error:', err);
+
+    // Fallback: Try to extract JSON manually if mixed with garbage
+    try {
+      // Look for first { and last }
+      const firstBrace = text.indexOf('{');
+      const lastBrace = text.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        const potentialJson = text.substring(firstBrace, lastBrace + 1);
+        const data = JSON.parse(potentialJson);
+        if (data && (data.code || data.token)) return data;
+      }
+    } catch (e) { }
+
+    const msg = text.length < 200 ? text : 'Network request failed (Parse Error)';
+    throw new Error(msg);
+  }
 };
 
-// Mock payment history
-const MOCK_PAYMENT_HISTORY = [
-  {
-    id: 1,
-    date: '2024-01-15',
-    amount: 150.00,
-    status: 'Paid',
-    method: 'FPX Online Banking',
-    description: 'Monthly Maintenance Fee - January 2024',
-  },
-  {
-    id: 2,
-    date: '2023-12-15',
-    amount: 150.00,
-    status: 'Paid',
-    method: 'Credit Card',
-    description: 'Monthly Maintenance Fee - December 2023',
-  },
-  {
-    id: 3,
-    date: '2023-11-15',
-    amount: 150.00,
-    status: 'Paid',
-    method: 'Touch N Go E-Wallet',
-    description: 'Monthly Maintenance Fee - November 2023',
-  },
-];
-
-// 认证 API (Mock)
+// Auth API
 export const authAPI = {
   login: async (username, password, rememberMe) => {
-    await mockDelay();
-
-    // Simple mock validation
-    if (username && password) {
-      const mockToken = 'mock-token-' + Date.now();
-      await AsyncStorage.setItem('token', mockToken);
-      await AsyncStorage.setItem('user', JSON.stringify(MOCK_USER));
-
-      return {
-        code: 200,
-        message: 'Login successful',
-        data: {
-          token: mockToken,
-          user: MOCK_USER,
+    try {
+      const response = await fetch(`${BASE_URL}/login.php`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-      };
-    }
+        body: JSON.stringify({ username, password }),
+      });
 
-    return {
-      code: 400,
-      message: 'Invalid credentials',
-      errors: [{ field: 'username', message: 'Invalid username or password' }],
-    };
+      const result = await handleResponse(response);
+
+      if (result.code === 200) {
+        await AsyncStorage.setItem('token', result.data.token);
+        await AsyncStorage.setItem('user', JSON.stringify(result.data.user));
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Login error:', error);
+      return { code: 500, message: error.message };
+    }
   },
 
-  signup: async (phoneNumber, fullName, password, confirmPassword) => {
-    await mockDelay();
-
+  signup: async (phoneNumber, fullName, email, password, confirmPassword) => {
     if (password !== confirmPassword) {
-      return {
-        code: 400,
-        message: 'Passwords do not match',
-        errors: [{ field: 'confirmPassword', message: 'Passwords do not match' }],
-      };
+      return { code: 400, message: 'Passwords do not match' };
     }
 
-    const newUser = {
-      ...MOCK_USER,
-      phoneNumber,
-      fullName,
-    };
+    try {
+      const response = await fetch(`${BASE_URL}/signup.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneNumber, fullName, email, password }),
+      });
 
-    const mockToken = 'mock-token-' + Date.now();
-    await AsyncStorage.setItem('token', mockToken);
-    await AsyncStorage.setItem('user', JSON.stringify(newUser));
-
-    return {
-      code: 200,
-      message: 'Signup successful',
-      data: {
-        token: mockToken,
-        user: newUser,
-      },
-    };
+      const result = await handleResponse(response);
+      if (result.code === 200) {
+        await AsyncStorage.setItem('token', result.data.token);
+        await AsyncStorage.setItem('user', JSON.stringify(result.data.user));
+      }
+      return result;
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 
   logout: async () => {
-    await mockDelay(200);
-    await AsyncStorage.removeItem('token');
-    await AsyncStorage.removeItem('user');
+    try {
+      await fetch(`${BASE_URL}/logout.php`); // Fire and forget
+      await AsyncStorage.removeItem('token');
+      await AsyncStorage.removeItem('user');
+    } catch (e) {
+      console.error(e);
+    }
   },
 
   forgotPassword: async (identifier) => {
-    await mockDelay();
-    return {
-      code: 200,
-      message: 'Password reset instructions sent to your phone',
-      data: {},
-    };
+    try {
+      const response = await fetch(`${BASE_URL}/forgot_password.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier }),
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 };
 
-// 支付 API (Mock)
+// Payment API
 export const paymentAPI = {
   getSummary: async () => {
-    await mockDelay();
-    return {
-      code: 200,
-      message: 'Success',
-      data: {
-        currentDue: 150.00,
-        dueDate: '2024-02-15',
-        lastPaymentDate: '2024-01-15',
-        lastPaymentAmount: 150.00,
-        totalPaid: 450.00,
-        status: 'Current',
-      },
-    };
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
+
+      const response = await fetch(`${BASE_URL}/get_summary.php?username=${username}`, {
+        headers: await getHeaders()
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 
   getHistory: async (page = 1, limit = 10) => {
-    await mockDelay();
-    return {
-      code: 200,
-      message: 'Success',
-      data: MOCK_PAYMENT_HISTORY,
-    };
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
+
+      const response = await fetch(`${BASE_URL}/get_history.php?username=${username}&page=${page}`, {
+        headers: await getHeaders()
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 
   getCurrentDue: async () => {
-    await mockDelay();
-    return {
-      code: 200,
-      message: 'Success',
-      data: {
-        currentDue: 150.00,
-      },
-    };
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
+
+      const response = await fetch(`${BASE_URL}/get_current_due.php?username=${username}`, {
+        headers: await getHeaders()
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 
   create: async (amount, paymentMethod, description) => {
-    await mockDelay(1000);
-    return {
-      code: 200,
-      message: 'Payment created successfully',
-      data: {
-        paymentId: 'PAY-' + Date.now(),
-        amount,
-        paymentMethod,
-        description,
-        status: 'Success',
-        // No paymentUrl for mock - will just navigate back to home
-      },
-    };
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
+
+      const response = await fetch(`${BASE_URL}/make_payment.php`, {
+        method: 'POST',
+        headers: await getHeaders(),
+        body: JSON.stringify({
+          username, // Pass username to identify user
+          amount,
+          paymentMethod,
+          description
+        }),
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 };
 
-// 物业 API (Mock)
+// Property API
 export const propertyAPI = {
   getInfo: async () => {
-    await mockDelay();
-    return {
-      code: 200,
-      message: 'Success',
-      data: MOCK_PROPERTY,
-    };
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
+
+      const response = await fetch(`${BASE_URL}/get_info.php?username=${username}`, {
+        headers: await getHeaders()
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 };
 
-// 用户 API (Mock)
+// User API
 export const userAPI = {
   getProfile: async () => {
-    await mockDelay();
-    const userStr = await AsyncStorage.getItem('user');
-    const user = userStr ? JSON.parse(userStr) : MOCK_USER;
+    try {
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr);
+      const username = user?.username;
 
-    return {
-      code: 200,
-      message: 'Success',
-      data: {
-        ...user,
-        ...MOCK_PROPERTY,
-      },
-    };
+      const response = await fetch(`${BASE_URL}/get_profile.php?username=${username}`, {
+        headers: await getHeaders()
+      });
+      return await handleResponse(response);
+    } catch (error) {
+      return { code: 500, message: error.message };
+    }
   },
 
   updateProfile: async (userData) => {
-    await mockDelay();
+    // Not implemented in backend yet
     await AsyncStorage.setItem('user', JSON.stringify(userData));
-
-    return {
-      code: 200,
-      message: 'Profile updated successfully',
-      data: userData,
-    };
+    return { code: 200, message: 'Updated locally only', data: userData };
   },
 };
 
-// 默认导出的 API 对象
+// Default exported API object
 const api = {
   getToken: async () => {
     return await AsyncStorage.getItem('token');
@@ -247,4 +264,3 @@ const api = {
 };
 
 export default api;
-

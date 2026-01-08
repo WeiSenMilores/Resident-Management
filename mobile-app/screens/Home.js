@@ -14,7 +14,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { paymentAPI, propertyAPI } from '../services/api';
 import { format } from 'date-fns';
 
+import { colors, spacing, typography } from '../styles/theme';
+import { commonStyles } from '../styles/common';
+
 export default function Home({ navigation }) {
+  // ... (state and logic remain logic)
   const { user } = useAuth();
   const [propertyInfo, setPropertyInfo] = useState(null);
   const [paymentInfo, setPaymentInfo] = useState(null);
@@ -27,7 +31,6 @@ export default function Home({ navigation }) {
         setLoading(true);
         setError('');
 
-        // 并行获取数据
         const [paymentResponse, propertyResponse] = await Promise.all([
           paymentAPI.getSummary(),
           propertyAPI.getInfo()
@@ -41,7 +44,7 @@ export default function Home({ navigation }) {
           setPropertyInfo(propertyResponse.data);
         }
       } catch (err) {
-        setError(err.message || '加载数据失败，请稍后重试');
+        setError(err.message || 'Failed to load data, please try again later');
         console.error('Fetch data error:', err);
       } finally {
         setLoading(false);
@@ -51,7 +54,6 @@ export default function Home({ navigation }) {
     fetchData();
   }, []);
 
-  // 格式化日期
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     try {
@@ -63,15 +65,15 @@ export default function Home({ navigation }) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6B7280" />
-        <Text style={styles.loadingText}>加载中...</Text>
+      <View style={commonStyles.centerContainer}>
+        <ActivityIndicator size="large" color={colors.text.secondary} />
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={commonStyles.container}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Header */}
         <View style={styles.header}>
@@ -79,28 +81,58 @@ export default function Home({ navigation }) {
             source={{ uri: user?.profilePicture || 'https://ui-avatars.com/api/?name=User&background=random' }}
             style={styles.profileImage}
           />
-          <Text style={styles.userName}>{user?.name || 'User'}</Text>
+          <Text style={commonStyles.headerText}>{user?.name || 'User'}</Text>
         </View>
 
         {/* Error Message */}
         {error ? (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={commonStyles.errorText}>{error}</Text>
           </View>
         ) : null}
 
-        {/* Payment Overdue Card */}
-        {paymentInfo && paymentInfo.overdueMonths > 0 && (
-          <View style={styles.card}>
-            <Text style={styles.overdueText}>Payment Overdue</Text>
-            <Text style={styles.overdueMonths}>
-              {paymentInfo.overdueMonths} month(s) outstanding
-            </Text>
-            <View style={styles.amountContainer}>
-              <Text style={styles.amount}>
-                RM {paymentInfo.overdueAmount?.toFixed(2) || '0.00'}
-              </Text>
-            </View>
+        {/* Financial Status Card */}
+        {paymentInfo && (
+          <View style={paymentInfo.balance > 0 ? [commonStyles.card, styles.cardOverdue] : commonStyles.card}>
+            {paymentInfo.balance > 0 ? (
+              // Overdue State
+              <>
+                <Text style={styles.overdueText}>Payment Overdue</Text>
+                <Text style={styles.overdueMonths}>
+                  {paymentInfo.overdueMonths} month(s) outstanding
+                </Text>
+                <View style={styles.amountContainer}>
+                  <Text style={styles.amount}>
+                    RM {parseFloat(paymentInfo.balance).toFixed(2)}
+                  </Text>
+                </View>
+              </>
+            ) : paymentInfo.balance < 0 ? (
+              // Overpaid / Credit State
+              <>
+                <Text style={styles.overpaidText}>Credit Balance</Text>
+                <Text style={styles.overpaidDescription}>
+                  You have an advance payment of
+                </Text>
+                <View style={styles.amountContainer}>
+                  <Text style={styles.overpaidAmount}>
+                    RM {Math.abs(parseFloat(paymentInfo.balance)).toFixed(2)}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              // Current / Zero Balance State
+              <>
+                <Text style={styles.currentText}>All Caught Up</Text>
+                <Text style={styles.currentDescription}>
+                  No outstanding payment
+                </Text>
+                <View style={styles.amountContainer}>
+                  <Text style={styles.currentAmount}>RM 0.00</Text>
+                </View>
+              </>
+            )}
+
             <TouchableOpacity
               style={styles.payNowButton}
               onPress={() => navigation.navigate('MakePayment')}
@@ -112,46 +144,46 @@ export default function Home({ navigation }) {
 
         {/* Property Information Card */}
         {propertyInfo && (
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="home-outline" size={20} color="#374151" />
-              <Text style={styles.cardTitle}>Property Information</Text>
+          <View style={commonStyles.card}>
+            <View style={commonStyles.cardHeader}>
+              <Ionicons name="home-outline" size={20} color={colors.primary} />
+              <Text style={commonStyles.cardTitle}>Property Information</Text>
             </View>
             <View style={styles.infoSection}>
-              <Text style={styles.infoLabel}>Address:</Text>
-              <Text style={styles.infoValue}>{propertyInfo.address || 'N/A'}</Text>
+              <Text style={commonStyles.label}>Address:</Text>
+              <Text style={commonStyles.value}>{propertyInfo.address || 'N/A'}</Text>
             </View>
             <View style={styles.infoSection}>
-              <Text style={styles.infoLabel}>Owner Name:</Text>
-              <Text style={styles.infoValue}>{propertyInfo.ownerName || 'N/A'}</Text>
+              <Text style={commonStyles.label}>Owner Name:</Text>
+              <Text style={commonStyles.value}>{propertyInfo.ownerName || 'N/A'}</Text>
             </View>
             <View style={styles.infoSection}>
-              <Text style={styles.infoLabel}>Phone Number:</Text>
-              <Text style={styles.infoValue}>{propertyInfo.phoneNumber || 'N/A'}</Text>
+              <Text style={commonStyles.label}>Phone Number:</Text>
+              <Text style={commonStyles.value}>{propertyInfo.phoneNumber || 'N/A'}</Text>
             </View>
           </View>
         )}
 
         {/* Payment Details Card */}
         {paymentInfo && (
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="receipt-outline" size={20} color="#374151" />
-              <Text style={styles.cardTitle}>Payment Details</Text>
+          <View style={commonStyles.card}>
+            <View style={commonStyles.cardHeader}>
+              <Ionicons name="receipt-outline" size={20} color={colors.primary} />
+              <Text style={commonStyles.cardTitle}>Payment Details</Text>
             </View>
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentLabel}>Monthly Fee:</Text>
-              <Text style={styles.paymentValue}>RM {paymentInfo.monthlyFee || 0}</Text>
+            <View style={commonStyles.rowBetween}>
+              <Text style={commonStyles.label}>Monthly Fee:</Text>
+              <Text style={commonStyles.value}>RM {parseFloat(paymentInfo.monthlyFee || 0).toFixed(2)}</Text>
             </View>
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentLabel}>Next Due Date:</Text>
-              <Text style={styles.paymentValue}>
+            <View style={commonStyles.rowBetween}>
+              <Text style={commonStyles.label}>Next Due Date:</Text>
+              <Text style={commonStyles.value}>
                 {paymentInfo.nextDueDate ? formatDate(paymentInfo.nextDueDate) : 'N/A'}
               </Text>
             </View>
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentLabel}>Last Payment:</Text>
-              <Text style={styles.paymentValue}>
+            <View style={commonStyles.rowBetween}>
+              <Text style={commonStyles.label}>Last Payment:</Text>
+              <Text style={commonStyles.value}>
                 {paymentInfo.lastPayment ? formatDate(paymentInfo.lastPayment) : 'N/A'}
               </Text>
             </View>
@@ -164,19 +196,9 @@ export default function Home({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F9FAFB',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F9FAFB',
-  },
   loadingText: {
-    marginTop: 12,
-    color: '#6B7280',
+    marginTop: spacing.m,
+    color: colors.text.secondary,
     fontSize: 14,
   },
   scrollView: {
@@ -188,109 +210,85 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 24,
+    padding: spacing.xl,
   },
   profileImage: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    marginRight: 12,
-  },
-  userName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
+    marginRight: spacing.m,
   },
   errorContainer: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.error.background,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: colors.error.border,
     borderRadius: 8,
-    padding: 12,
-    marginHorizontal: 24,
-    marginBottom: 16,
+    padding: spacing.m,
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.l,
   },
-  errorText: {
-    color: '#DC2626',
+  cardOverdue: {
+    borderWidth: 1,
+    borderColor: colors.error.background,
+  },
+  overpaidText: {
+    color: colors.success.text,
+    fontWeight: '600',
+    marginBottom: spacing.s,
+  },
+  overpaidDescription: {
+    color: colors.text.primary,
     fontSize: 14,
+    marginBottom: spacing.m,
   },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 24,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+  overpaidAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: colors.success.text,
+  },
+  currentText: {
+    color: colors.info.text,
+    fontWeight: '600',
+    marginBottom: spacing.s,
+  },
+  currentDescription: {
+    color: colors.text.primary,
+    fontSize: 14,
+    marginBottom: spacing.m,
+  },
+  currentAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: colors.info.text,
   },
   overdueText: {
-    color: '#DC2626',
+    color: colors.error.text,
     fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: spacing.s,
   },
   overdueMonths: {
-    color: '#374151',
+    color: colors.text.primary,
     fontSize: 14,
-    marginBottom: 12,
+    marginBottom: spacing.m,
   },
   amountContainer: {
-    marginBottom: 16,
+    marginBottom: spacing.l,
   },
   amount: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#111827',
+    color: colors.text.primary,
   },
   payNowButton: {
-    backgroundColor: '#60A5FA',
-    paddingVertical: 12,
+    backgroundColor: colors.secondary,
+    paddingVertical: spacing.m,
     borderRadius: 12,
     alignItems: 'center',
   },
   payNowButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginLeft: 8,
+    ...typography.button,
   },
   infoSection: {
-    marginBottom: 12,
-  },
-  infoLabel: {
-    fontSize: 14,
-    color: '#6B7280',
-    marginBottom: 4,
-  },
-  infoValue: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  paymentRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  paymentLabel: {
-    fontSize: 14,
-    color: '#6B7280',
-  },
-  paymentValue: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
+    marginBottom: spacing.m,
   },
 });

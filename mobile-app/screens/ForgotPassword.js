@@ -22,7 +22,7 @@ export default function ForgotPassword({ navigation }) {
     setSuccess(false);
 
     if (!identifier) {
-      setError('请输入手机号');
+      setError('Please enter your phone number');
       return;
     }
 
@@ -30,14 +30,14 @@ export default function ForgotPassword({ navigation }) {
 
     try {
       const response = await authAPI.forgotPassword(identifier);
-      
+
       if (response.code === 200) {
         setSuccess(true);
       } else {
-        setError(response.message || '操作失败，请稍后重试');
+        setError(response.message || 'Operation failed, please try again later');
       }
     } catch (err) {
-      setError(err.message || '操作失败，请稍后重试');
+      setError(err.message || 'Operation failed, please try again later');
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function ForgotPassword({ navigation }) {
         {/* Success Message */}
         {success ? (
           <View style={styles.successContainer}>
-            <Text style={styles.successText}>密码重置链接已发送，请查收</Text>
+            <Text style={styles.successText}>Reset link sent, please check your messages</Text>
           </View>
         ) : null}
 
@@ -94,7 +94,7 @@ export default function ForgotPassword({ navigation }) {
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.forgotButtonText}>
-              {success ? '已发送' : 'Forgot Password'}
+              {success ? 'Sent' : 'Forgot Password'}
             </Text>
           )}
         </TouchableOpacity>

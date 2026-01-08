@@ -17,6 +17,7 @@ export default function SignUp({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,38 +28,46 @@ export default function SignUp({ navigation }) {
   const handleSubmit = async () => {
     setError('');
 
-    // 验证
-    if (!phoneNumber || !fullName || !password || !confirmPassword) {
-      setError('请填写所有字段');
+    // Validation
+    if (!phoneNumber || !email || !fullName || !password || !confirmPassword) {
+      setError('Please fill in all fields');
+      return;
+    }
+
+
+
+    // Email Validation (Gmail check)
+    if (!email.toLowerCase().endsWith('@gmail.com')) {
+      setError('Please enter a valid Gmail address');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('两次输入的密码不一致');
+      setError('Passwords do not match');
       return;
     }
 
     if (password.length < 6 || !/\d/.test(password)) {
-      setError('密码至少6位，且必须包含数字');
+      setError('Password must be at least 6 characters and contain a number');
       return;
     }
 
     setLoading(true);
 
     try {
-      const result = await signup(phoneNumber, fullName, password, confirmPassword);
-      
-      if (result.success) {
+      const result = await signup(phoneNumber, fullName, email, password, confirmPassword);
+
+      if (result.code === 200) {
         navigation.replace('Home');
       } else {
-        setError(result.message || '注册失败，请稍后重试');
+        setError(result.message || 'Registration failed, please try again later');
         if (result.errors && result.errors.length > 0) {
           const errorMessages = result.errors.map(err => err.message).join(', ');
           setError(errorMessages);
         }
       }
     } catch (err) {
-      setError(err.message || '注册失败，请稍后重试');
+      setError(err.message || 'Registration failed, please try again later');
     } finally {
       setLoading(false);
     }
@@ -94,6 +103,16 @@ export default function SignUp({ navigation }) {
               keyboardType="phone-pad"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Email (Gmail)"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
             />
 
             <TextInput

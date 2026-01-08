@@ -26,14 +26,14 @@ export default function PaymentHistory({ navigation }) {
         setError('');
 
         const response = await paymentAPI.getHistory(page, limit);
-        
+
         if (response.code === 200) {
           setHistory(response.data);
         } else {
-          setError(response.message || '获取支付历史失败');
+          setError(response.message || 'Failed to get payment history');
         }
       } catch (err) {
-        setError(err.message || '获取支付历史失败，请稍后重试');
+        setError(err.message || 'Failed to get payment history, please try again later');
         console.error('Fetch payment history error:', err);
       } finally {
         setLoading(false);
@@ -43,7 +43,7 @@ export default function PaymentHistory({ navigation }) {
     fetchHistory();
   }, [page]);
 
-  // 格式化日期
+  // Format date
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     try {
@@ -53,7 +53,7 @@ export default function PaymentHistory({ navigation }) {
     }
   };
 
-  // 获取支付方式显示名称
+  // Get payment method display name
   const getPaymentMethodName = (methodCode) => {
     const methods = {
       'fpx': 'FPX',
@@ -63,7 +63,7 @@ export default function PaymentHistory({ navigation }) {
     return methods[methodCode] || methodCode;
   };
 
-  // 获取状态显示样式
+  // Get status display style
   const getStatusStyle = (status) => {
     const statusMap = {
       'completed': { bg: '#D1FAE5', text: '#065F46' },
@@ -79,7 +79,7 @@ export default function PaymentHistory({ navigation }) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#6B7280" />
-        <Text style={styles.loadingText}>加载中...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -103,15 +103,25 @@ export default function PaymentHistory({ navigation }) {
             {history.summary && (
               <>
                 <View style={styles.balanceCard}>
-                  <Text style={styles.balanceLabel}>Balance Amount</Text>
-                  <Text style={styles.balanceAmount}>
-                    - RM {history.summary.balance?.toFixed(2) || '0.00'}
+                  <Text style={styles.balanceLabel}>
+                    {history.summary.balance > 0 ? 'Outstanding Amount' : 'Credit Balance'}
                   </Text>
-                  {history.summary.overdueMonths > 0 && (
+                  <Text style={[styles.balanceAmount, history.summary.balance <= 0 && { color: '#10B981' }]}>
+                    {history.summary.balance > 0
+                      ? `- RM ${parseFloat(history.summary.balance).toFixed(2)}`
+                      : `+ RM ${Math.abs(parseFloat(history.summary.balance)).toFixed(2)}`
+                    }
+                  </Text>
+                  {history.summary.overdueMonths > 0 ? (
                     <Text style={styles.balanceDescription}>
                       Payment has been overdue for {history.summary.overdueMonths} months.
                     </Text>
+                  ) : (
+                    <Text style={styles.balanceDescription}>
+                      Account is up to date.
+                    </Text>
                   )}
+
                 </View>
 
                 {/* Payment Summary Cards */}
@@ -121,7 +131,7 @@ export default function PaymentHistory({ navigation }) {
                     {history.summary.lastPayment ? (
                       <>
                         <Text style={styles.summaryAmount}>
-                          RM {history.summary.lastPayment.amount?.toFixed(2) || '0.00'}
+                          RM {parseFloat(history.summary.lastPayment.amount || 0).toFixed(2)}
                         </Text>
                         <Text style={styles.summaryDate}>
                           {formatDate(history.summary.lastPayment.date)}
@@ -136,7 +146,7 @@ export default function PaymentHistory({ navigation }) {
                     {history.summary.nextPayment ? (
                       <>
                         <Text style={styles.summaryAmount}>
-                          RM {history.summary.nextPayment.amount?.toFixed(2) || '0.00'}
+                          RM {parseFloat(history.summary.nextPayment.amount || 0).toFixed(2)}
                         </Text>
                         <Text style={styles.summaryDate}>
                           {formatDate(history.summary.nextPayment.date)}
@@ -186,7 +196,7 @@ export default function PaymentHistory({ navigation }) {
                 </>
               ) : (
                 <View style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>暂无支付记录</Text>
+                  <Text style={styles.emptyText}>No payment records yet</Text>
                 </View>
               )}
 
@@ -199,7 +209,7 @@ export default function PaymentHistory({ navigation }) {
                     style={[styles.paginationButton, page === 1 && styles.paginationButtonDisabled]}
                   >
                     <Text style={[styles.paginationButtonText, page === 1 && styles.paginationButtonTextDisabled]}>
-                      上一页
+                      Previous
                     </Text>
                   </TouchableOpacity>
                   <Text style={styles.paginationText}>
@@ -211,7 +221,7 @@ export default function PaymentHistory({ navigation }) {
                     style={[styles.paginationButton, page >= history.pagination.totalPages && styles.paginationButtonDisabled]}
                   >
                     <Text style={[styles.paginationButtonText, page >= history.pagination.totalPages && styles.paginationButtonTextDisabled]}>
-                      下一页
+                      Next
                     </Text>
                   </TouchableOpacity>
                 </View>

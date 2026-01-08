@@ -29,13 +29,13 @@ export default function Profile({ navigation }) {
 
         if (response.code === 200) {
           setUser(response.data);
-          // 更新认证上下文中的用户信息
+          // Update user information in auth context
           updateUser(response.data);
         } else {
-          setError(response.message || '获取用户信息失败');
+          setError(response.message || 'Failed to get user information');
         }
       } catch (err) {
-        setError(err.message || '获取用户信息失败，请稍后重试');
+        setError(err.message || 'Failed to get user information, please try again later');
         console.error('Fetch profile error:', err);
       } finally {
         setLoading(false);
@@ -52,7 +52,7 @@ export default function Profile({ navigation }) {
       navigation.replace('Login');
     } catch (err) {
       console.error('Logout error:', err);
-      // 即使登出失败，也清除本地状态并跳转
+      // Even if logout fails, clear local state and navigate
       navigation.replace('Login');
     }
   };
@@ -61,12 +61,12 @@ export default function Profile({ navigation }) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#6B7280" />
-        <Text style={styles.loadingText}>加载中...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
 
-  // 使用API返回的用户信息，如果没有则使用认证上下文中的用户信息
+  // Use user info from API, otherwise use auth context user info
   const displayUser = user || authUser;
 
   return (
@@ -94,7 +94,10 @@ export default function Profile({ navigation }) {
               <Text style={styles.profileAddress}>{displayUser?.address || 'N/A'}</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.editButton}>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => alert('Edit Profile feature coming soon!')}
+          >
             <Ionicons name="create-outline" size={16} color="#60A5FA" />
             <Text style={styles.editButtonText}>Edit Profile</Text>
           </TouchableOpacity>

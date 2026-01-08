@@ -15,7 +15,7 @@ import MakePayment from './screens/MakePayment';
 
 const Stack = createNativeStackNavigator();
 
-// 为每个受保护的屏幕创建独立的包装组件
+// Create wrapper components for each protected screen
 const ProtectedHome = (props) => (
   <ProtectedRoute navigation={props.navigation}>
     <Home {...props} />
@@ -49,7 +49,7 @@ export default function App() {
         // This will show in the Expo/Metro terminal
         console.error('GlobalError', { isFatal, message: error?.message, stack: error?.stack });
         if (typeof defaultHandler === 'function') {
-          try { defaultHandler(error, isFatal); } catch (_) {}
+          try { defaultHandler(error, isFatal); } catch (_) { }
         }
       });
     }

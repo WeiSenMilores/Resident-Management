@@ -13,7 +13,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 
+import { colors, spacing, typography } from '../styles/theme';
+import { commonStyles } from '../styles/common';
+
 export default function Login({ navigation }) {
+  // ... (state remains the same)
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [username, setUsername] = useState('');
@@ -23,25 +27,33 @@ export default function Login({ navigation }) {
   const { login } = useAuth();
 
   const handleSubmit = async () => {
+    // ... (logic remains the same)
     setError('');
     setLoading(true);
 
     if (!username || !password) {
-      setError('请输入用户名和密码');
+      setError('Please enter username and password');
       setLoading(false);
       return;
     }
 
     try {
       const result = await login(username, password, rememberMe);
-      
+
       if (result.success) {
-        navigation.replace('Home');
+        if (navigation) {
+          navigation.replace('Home');
+        } else {
+          console.error('Navigation object is missing!');
+          setError('Navigation error: object missing');
+        }
       } else {
-        setError(result.message || '登录失败，请稍后重试');
+        console.log('Login failed:', result.message);
+        setError(result.message || 'Login failed, please try again later');
       }
     } catch (err) {
-      setError(err.message || '登录失败，请稍后重试');
+      console.error('Login Catch Error:', err);
+      setError('System Error: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }
@@ -49,7 +61,7 @@ export default function Login({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={commonStyles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.content}>
@@ -57,7 +69,7 @@ export default function Login({ navigation }) {
         <View style={styles.header}>
           <Text style={styles.hiText}>Hi!</Text>
           <Text style={styles.welcomeText}>Welcome</Text>
-          <Text style={styles.subtitle}>
+          <Text style={commonStyles.subHeaderText}>
             Im waiting for you, please enter your detail
           </Text>
         </View>
@@ -65,26 +77,26 @@ export default function Login({ navigation }) {
         {/* Error Message */}
         {error ? (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={commonStyles.errorText}>{error}</Text>
           </View>
         ) : null}
 
         {/* Input Fields */}
         <View style={styles.inputContainer}>
           <TextInput
-            style={styles.input}
+            style={commonStyles.input}
             placeholder="Username or Phone Number"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.text.light}
             value={username}
             onChangeText={setUsername}
             autoCapitalize="none"
           />
-          
+
           <View style={styles.passwordContainer}>
             <TextInput
-              style={styles.input}
+              style={commonStyles.input}
               placeholder="Password"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.text.light}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
@@ -96,24 +108,24 @@ export default function Login({ navigation }) {
               <Ionicons
                 name={showPassword ? 'eye-off' : 'eye'}
                 size={20}
-                color="#9CA3AF"
+                color={colors.text.light}
               />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Options */}
-        <View style={styles.optionsContainer}>
+        <View style={commonStyles.rowBetween}>
           <TouchableOpacity
             onPress={() => setRememberMe(!rememberMe)}
-            style={styles.checkboxContainer}
+            style={commonStyles.row}
           >
             <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
               {rememberMe && <Ionicons name="checkmark" size={16} color="#fff" />}
             </View>
             <Text style={styles.checkboxLabel}>Remember Me</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
             <Text style={styles.forgotPassword}>Forgot Password?</Text>
           </TouchableOpacity>
@@ -121,14 +133,14 @@ export default function Login({ navigation }) {
 
         {/* Login Button */}
         <TouchableOpacity
-          style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+          style={[commonStyles.primaryButton, loading && commonStyles.disabledButton]}
           onPress={handleSubmit}
           disabled={loading}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.loginButtonText}>Log In</Text>
+            <Text style={commonStyles.primaryButtonText}>Log In</Text>
           )}
         </TouchableOpacity>
 
@@ -145,60 +157,39 @@ export default function Login({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F9FAFB',
-  },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xl,
     paddingTop: 80,
     paddingBottom: 40,
     justifyContent: 'center',
   },
   header: {
-    marginBottom: 48,
+    marginBottom: spacing.xxxl,
     alignItems: 'center',
   },
   hiText: {
     fontSize: 40,
     fontWeight: 'bold',
-    color: '#1F2937',
-    marginBottom: 8,
+    color: colors.text.primary,
+    marginBottom: spacing.s,
   },
   welcomeText: {
     fontSize: 48,
     fontWeight: 'bold',
-    color: '#1F2937',
-    marginBottom: 12,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#6B7280',
-    textAlign: 'center',
+    color: colors.text.primary,
+    marginBottom: spacing.m,
   },
   errorContainer: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.error.background,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: colors.error.border,
     borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  errorText: {
-    color: '#DC2626',
-    fontSize: 14,
+    padding: spacing.m,
+    marginBottom: spacing.l,
   },
   inputContainer: {
-    marginBottom: 24,
-  },
-  input: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#D1D5DB',
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#1F2937',
-    marginBottom: 24,
+    marginBottom: spacing.xl,
   },
   passwordContainer: {
     position: 'relative',
@@ -209,52 +200,25 @@ const styles = StyleSheet.create({
     top: 12,
     padding: 4,
   },
-  optionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  checkboxContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   checkbox: {
     width: 20,
     height: 20,
     borderWidth: 2,
-    borderColor: '#D1D5DB',
-    marginRight: 8,
+    borderColor: colors.inputBorder,
+    marginRight: spacing.s,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxChecked: {
-    backgroundColor: '#374151',
-    borderColor: '#374151',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   checkboxLabel: {
-    fontSize: 14,
-    color: '#6B7280',
+    ...typography.caption,
   },
   forgotPassword: {
-    fontSize: 14,
-    color: '#6B7280',
-  },
-  loginButton: {
-    backgroundColor: '#1F2937',
-    paddingVertical: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  loginButtonDisabled: {
-    backgroundColor: '#9CA3AF',
-  },
-  loginButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    ...typography.caption,
   },
   signUpContainer: {
     flexDirection: 'row',
@@ -263,11 +227,11 @@ const styles = StyleSheet.create({
   },
   signUpText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: colors.text.secondary,
   },
   signUpLink: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: colors.text.primary,
   },
 });

@@ -13,7 +13,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const savedUser = await api.getUser();
         const token = await api.getToken();
-        
+
         if (savedUser && token) {
           setUser(savedUser);
           setIsAuthenticated(true);
@@ -27,24 +27,24 @@ export const AuthProvider = ({ children }) => {
 
     initAuth();
 
-    // 设置强制登出回调，用于处理 401 错误
+    // Set force logout callback for handling 401 errors
     setForceLogoutCallback(() => {
       setUser(null);
       setIsAuthenticated(false);
     });
 
-    // 清理函数
+    // Cleanup function
     return () => {
       setForceLogoutCallback(null);
     };
   }, []);
 
-  // 登录
+  // Login
   const login = async (username, password, rememberMe) => {
     try {
       const { authAPI } = await import('../services/api');
       const response = await authAPI.login(username, password, rememberMe);
-      
+
       if (response.code === 200) {
         setUser(response.data.user);
         setIsAuthenticated(true);
@@ -53,16 +53,16 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: response.message, errors: response.errors };
       }
     } catch (error) {
-      return { success: false, message: error.message || '登录失败，请稍后重试' };
+      return { success: false, message: error.message || 'Login failed, please try again later' };
     }
   };
 
-  // 注册
-  const signup = async (phoneNumber, fullName, password, confirmPassword) => {
+  // Signup
+  const signup = async (phoneNumber, fullName, email, password, confirmPassword) => {
     try {
       const { authAPI } = await import('../services/api');
-      const response = await authAPI.signup(phoneNumber, fullName, password, confirmPassword);
-      
+      const response = await authAPI.signup(phoneNumber, fullName, email, password, confirmPassword);
+
       if (response.code === 200) {
         setUser(response.data.user);
         setIsAuthenticated(true);
@@ -71,11 +71,11 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: response.message, errors: response.errors };
       }
     } catch (error) {
-      return { success: false, message: error.message || '注册失败，请稍后重试' };
+      return { success: false, message: error.message || 'Registration failed, please try again later' };
     }
   };
 
-  // 登出
+  // Logout
   const logout = async () => {
     try {
       const { authAPI } = await import('../services/api');
@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }) => {
   };
 
 
-  // 更新用户信息
+  // Update user info
   const updateUser = useCallback(async (userData) => {
     setUser(userData);
     await api.setUser(userData);

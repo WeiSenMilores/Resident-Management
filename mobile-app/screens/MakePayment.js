@@ -28,14 +28,14 @@ export default function MakePayment({ navigation }) {
         setError('');
 
         const response = await paymentAPI.getCurrentDue();
-        
+
         if (response.code === 200) {
           setCurrentDue(response.data.currentDue || 0);
         } else {
-          setError(response.message || '获取应付款信息失败');
+          setError(response.message || 'Failed to get payment details');
         }
       } catch (err) {
-        setError(err.message || '获取应付款信息失败，请稍后重试');
+        setError(err.message || 'Failed to get payment details, please try again later');
         console.error('Fetch current due error:', err);
       } finally {
         setLoading(false);
@@ -57,42 +57,42 @@ export default function MakePayment({ navigation }) {
     setError('');
 
     if (!selectedMethod) {
-      setError('请选择支付方式');
+      setError('Please select a payment method');
       return;
     }
 
     if (totalPayment <= 0) {
-      setError('支付金额必须大于0');
+      setError('Payment amount must be greater than 0');
       return;
     }
 
     setSubmitting(true);
 
     try {
-      const description = paymentAmount === 'current' 
-        ? `支付当前应付款 RM ${currentDue.toFixed(2)}`
-        : `自定义支付 RM ${totalPayment.toFixed(2)}`;
+      const description = paymentAmount === 'current'
+        ? `Payment for current due RM ${currentDue.toFixed(2)}`
+        : `Custom payment RM ${totalPayment.toFixed(2)}`;
 
       const response = await paymentAPI.create(totalPayment, selectedMethod, description);
-      
+
       if (response.code === 200) {
-        // 如果有支付链接，打开支付页面
+        // If payment URL exists, open it
         if (response.data.paymentUrl) {
           const canOpen = await Linking.canOpenURL(response.data.paymentUrl);
           if (canOpen) {
             await Linking.openURL(response.data.paymentUrl);
           } else {
-            setError('无法打开支付链接');
+            setError('Cannot open payment link');
           }
         } else {
-          // 如果没有支付链接，跳转回首页
+          // If no payment URL, navigate to Home
           navigation.replace('Home');
         }
       } else {
-        setError(response.message || '创建支付失败，请稍后重试');
+        setError(response.message || 'Failed to create payment, please try again later');
       }
     } catch (err) {
-      setError(err.message || '创建支付失败，请稍后重试');
+      setError(err.message || 'Failed to create payment, please try again later');
       console.error('Create payment error:', err);
     } finally {
       setSubmitting(false);
@@ -103,7 +103,7 @@ export default function MakePayment({ navigation }) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#6B7280" />
-        <Text style={styles.loadingText}>加载中...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -130,7 +130,7 @@ export default function MakePayment({ navigation }) {
         {/* Payment Amount Section */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Payment Amount</Text>
-          
+
           <TouchableOpacity
             style={[
               styles.amountOption,
@@ -172,7 +172,7 @@ export default function MakePayment({ navigation }) {
         {/* Payment Method Section */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Payment Method</Text>
-          
+
           {paymentMethods.map((method) => (
             <TouchableOpacity
               key={method.id}
